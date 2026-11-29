@@ -1,5 +1,5 @@
-import React from 'react';
-import { TouchableOpacity } from 'react-native';
+import React, { createContext, useContext, useState } from 'react';
+import { TouchableOpacity, View, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -12,14 +12,19 @@ import EventDetailsScreen from './Screens/EventDetailsScreen';
 import RegisterScreen from './Screens/RegisterScreen';
 import SettingsScreen from './Screens/SettingsScreen';
 
+// Create Global Settings Context
+export const SettingsContext = createContext();
+
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 function MainTabs({ navigation }) {
+  const { isDarkMode } = useContext(SettingsContext);
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        headerStyle: { backgroundColor: '#2374AB' },
+        headerStyle: { backgroundColor: isDarkMode ? '#0F172A' : '#2374AB' },
         headerTintColor: '#FFFFFF',
         headerTitleStyle: { fontWeight: 'bold' },
         headerRight: () => (
@@ -28,12 +33,12 @@ function MainTabs({ navigation }) {
             style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center', marginRight: 8 }}
             accessibilityLabel="Open Settings"
           >
-            <Ionicons name="settings-sharp" size={24} color="#1E293B" />
+            <Ionicons name="settings-sharp" size={24} color="#FFFFFF" />
           </TouchableOpacity>
         ),
-        tabBarActiveTintColor: '#2374AB',
+        tabBarActiveTintColor: isDarkMode ? '#38BDF8' : '#2374AB',
         tabBarInactiveTintColor: '#64748B',
-        tabBarStyle: { height: 65, paddingBottom: 8, paddingTop: 8 },
+        tabBarStyle: { height: 65, paddingBottom: 8, paddingTop: 8, backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' },
         tabBarIcon: ({ focused, color, size }) => {
           let iconName = route.name === 'Home'
             ? (focused ? 'home' : 'home-outline')
@@ -57,38 +62,44 @@ function MainTabs({ navigation }) {
 }
 
 export default function App() {
+  const [textSize, setTextSize] = useState('Medium'); // 'Small', 'Medium', 'Large'
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
   return (
-    <PaperProvider>
-      <NavigationContainer>
-        <Stack.Navigator
-          screenOptions={{
-            headerStyle: { backgroundColor: '#2374AB' },
-            headerTintColor: '#FFFFFF',
-            headerTitleStyle: { fontWeight: 'bold' },
-          }}
-        >
-          <Stack.Screen
-            name="MainTabs"
-            component={MainTabs}
-            options={{ headerShown: false }}
-          />
-          <Stack.Screen
-            name="EventDetails"
-            component={EventDetailsScreen}
-            options={{ title: 'Event Details' }}
-          />
-          <Stack.Screen
-            name="RegisterEvent"
-            component={RegisterScreen}
-            options={{ title: 'Register' }}
-          />
-          <Stack.Screen
-            name="Settings"
-            component={SettingsScreen}
-            options={{ title: 'Settings' }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>``
-    </PaperProvider>
+    <SettingsContext.Provider value={{ textSize, setTextSize, isDarkMode, setIsDarkMode, soundEnabled, setSoundEnabled }}>
+      <PaperProvider>
+        <NavigationContainer>
+          <Stack.Navigator
+            screenOptions={({ route }) => ({
+              headerStyle: { backgroundColor: isDarkMode ? '#0F172A' : '#2374AB' },
+              headerTintColor: '#FFFFFF',
+              headerTitleStyle: { fontWeight: 'bold' },
+            })}
+          >
+            <Stack.Screen
+              name="MainTabs"
+              component={MainTabs}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="EventDetails"
+              component={EventDetailsScreen}
+              options={{ title: 'Event Details' }}
+            />
+            <Stack.Screen
+              name="RegisterEvent"
+              component={RegisterScreen}
+              options={{ title: 'Register' }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
+              options={{ title: 'Settings' }}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </PaperProvider>
+    </SettingsContext.Provider>
   );
 }
