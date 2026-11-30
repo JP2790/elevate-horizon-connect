@@ -1,93 +1,159 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState, useContext } from 'react';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import { Text, Searchbar, Button } from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
-
-const ALL_EVENTS = [
-  { id: '1', title: 'Morning Yoga', time: '08:30-09:15', location: 'Community Hall', spots: 5, tags: ['Fitness', 'Today'] },
-  { id: '2', title: 'Trail Walk', time: '11:30-14:30', location: 'Forest Trails', spots: 15, tags: ['Fitness', 'Today', 'Social'] },
-  { id: '3', title: 'Beach Run', time: '11:40-15:30', location: 'Sandy Beach', spots: 3, tags: ['Fitness', 'Outdoors'] },
-];
+import { SettingsContext, EventsContext } from '../App';
 
 export default function EventsScreen({ navigation }) {
+  const { isDarkMode, fontScale } = useContext(SettingsContext);
+  const { events, loading, fetchEvents, registeredIds } = useContext(EventsContext);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('All');
 
-  const filteredEvents = ALL_EVENTS.filter(event => {
-    const matchesSearch = event.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          event.location.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredEvents = events.filter((event) => {
+    const matchesSearch =
+      event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      event.location.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedFilter === 'All' || event.tags.includes(selectedFilter);
     return matchesSearch && matchesCategory;
   });
 
+  const cardBg = isDarkMode ? '#1E293B' : '#FFFFFF';
+  const titleColor = isDarkMode ? '#F8FAFC' : '#1E293B';
+  const subTextColor = isDarkMode ? '#94A3B8' : '#64748B';
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: isDarkMode ? '#0F172A' : '#2374AB' }]}
+      contentContainerStyle={styles.contentContainer}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={fetchEvents} tintColor="#FFFFFF" />}
+    >
       {/* Search and Filters Card */}
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: cardBg }]}>
         <Searchbar
           placeholder="Search Events..."
           onChangeText={setSearchQuery}
           value={searchQuery}
-          style={styles.searchBar}
+          style={[styles.searchBar, { backgroundColor: isDarkMode ? '#334155' : '#F1F5F9' }]}
+          inputStyle={{ color: titleColor }}
+          placeholderTextColor={subTextColor}
+          iconColor={subTextColor}
         />
-        
+
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
-          {['All', 'Today', 'Fitness', 'Social', 'Outdoors', 'Family', 'Music', 'Athletics'].map((filter, index) => (
-            <TouchableOpacity 
-              key={index} 
-              style={[styles.chip, selectedFilter === filter && styles.activeChip]}
-              onPress={() => setSelectedFilter(filter)}
-            >
-              <Text style={[styles.chipText, selectedFilter === filter && styles.activeChipText]}>{filter}</Text>
-            </TouchableOpacity>
-          ))}
+          {['All', 'Today', 'Fitness', 'Social', 'Outdoors', 'Family', 'Music', 'Athletics'].map((filter) => {
+            const isSelected = selectedFilter === filter;
+            return (
+              <TouchableOpacity
+                key={filter}
+                style={[
+                  styles.chip,
+                  { backgroundColor: isDarkMode ? '#334155' : '#E2E8F0' },
+                  isSelected && { backgroundColor: isDarkMode ? '#38BDF8' : '#2374AB' },
+                ]}
+                onPress={() => setSelectedFilter(filter)}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: isDarkMode ? '#E2E8F0' : '#334155', fontSize: 13 * fontScale },
+                    isSelected && { color: isDarkMode ? '#0F172A' : '#FFFFFF' },
+                  ]}
+                >
+                  {filter}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
 
-        <View style={styles.filterFooter}>
-          <Text style={styles.dateText}>📅 Today - Mon 24 Aug</Text>
-          <TouchableOpacity onPress={() => { setSearchQuery(''); setSelectedFilter('All'); }}>
-            <Text style={styles.clearText}>Clear filters</Text>
+        <View style={[styles.filterFooter, { borderTopColor: isDarkMode ? '#334155' : '#F1F5F9' }]}>
+          <Text style={[styles.dateText, { color: subTextColor, fontSize: 12 * fontScale }]}>
+            📅 Pull down to refresh live events
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              setSearchQuery('');
+              setSelectedFilter('All');
+            }}
+            style={{ minHeight: 36, justifyContent: 'center' }}
+          >
+            <Text style={[styles.clearText, { color: isDarkMode ? '#38BDF8' : '#2374AB', fontSize: 12 * fontScale }]}>
+              Clear filters
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      <Text variant="titleMedium" style={styles.sectionHeader}>
+      <Text style={[styles.sectionHeader, { fontSize: 16 * fontScale }]}>
         Showing: {selectedFilter} - {filteredEvents.length} result(s)
       </Text>
 
-      {/* Event List or Empty State (EventsNotFound) */}
-      {filteredEvents.length > 0 ? (
-        filteredEvents.map((event) => (
-          <TouchableOpacity 
-            key={event.id} 
-            style={styles.eventCard}
-            onPress={() => navigation.navigate('EventDetails', { event })}
-          >
-            <View style={styles.eventRow}>
-              <Text variant="titleMedium" style={styles.eventTitle}>{event.title}</Text>
-              <View style={styles.timeBadge}>
-                <Ionicons name="time-outline" size={14} color="#64748B" />
-                <Text style={styles.timeText}> {event.time}</Text>
+      {loading ? (
+        <View style={[styles.emptyCard, { backgroundColor: cardBg }]}>
+          <ActivityIndicator size="large" color={isDarkMode ? '#38BDF8' : '#2374AB'} />
+          <Text style={{ color: subTextColor, marginTop: 12, fontSize: 14 * fontScale }}>
+            Fetching community events...
+          </Text>
+        </View>
+      ) : filteredEvents.length > 0 ? (
+        filteredEvents.map((event) => {
+          const isRegistered = registeredIds.includes(event.id);
+          return (
+            <TouchableOpacity
+              key={event.id}
+              style={[styles.eventCard, { backgroundColor: cardBg }]}
+              onPress={() => navigation.navigate('EventDetails', { eventId: event.id })}
+            >
+              <View style={styles.eventRow}>
+                <Text style={[styles.eventTitle, { color: titleColor, fontSize: 17 * fontScale }]}>
+                  {event.title}
+                </Text>
+                <View style={styles.timeBadge}>
+                  <Ionicons name="time-outline" size={14} color={subTextColor} />
+                  <Text style={[styles.timeText, { color: subTextColor, fontSize: 12 * fontScale }]}>
+                    {' '}{event.time}
+                  </Text>
+                </View>
               </View>
-            </View>
-            <Text variant="bodySmall" style={styles.locationText}>{event.location} • Spots remaining: {event.spots}</Text>
-            <View style={styles.tagRow}>
-              {event.tags.map((tag, i) => (
-                <View key={i} style={styles.tag}><Text style={styles.tagText}>{tag}</Text></View>
-              ))}
-            </View>
-          </TouchableOpacity>
-        ))
+              <Text style={[styles.locationText, { color: subTextColor, fontSize: 13 * fontScale }]}>
+                {event.location} • Spots remaining: {event.spots}
+              </Text>
+              <View style={styles.tagRow}>
+                {event.tags.map((tag, i) => (
+                  <View key={i} style={[styles.tag, { backgroundColor: isDarkMode ? '#0284C7' : '#E0F2FE' }]}>
+                    <Text style={[styles.tagText, { color: isDarkMode ? '#FFFFFF' : '#0369A1', fontSize: 11 * fontScale }]}>
+                      {tag}
+                    </Text>
+                  </View>
+                ))}
+                {isRegistered && (
+                  <View style={[styles.tag, { backgroundColor: '#DCFCE7' }]}>
+                    <Text style={[styles.tagText, { color: '#15803D', fontSize: 11 * fontScale }]}>
+                      ✓ Registered
+                    </Text>
+                  </View>
+                )}
+              </View>
+            </TouchableOpacity>
+          );
+        })
       ) : (
-        /* EventsNotFound State */
-        <View style={styles.emptyCard}>
-          <Ionicons name="search" size={48} color="#64748B" style={{ marginBottom: 12 }} />
-          <Text variant="titleMedium" style={styles.emptyTitle}>No events match these filters</Text>
-          <Button 
-            mode="contained" 
-            buttonColor="#2374AB"
+        <View style={[styles.emptyCard, { backgroundColor: cardBg }]}>
+          <Ionicons name="search" size={48} color={subTextColor} style={{ marginBottom: 12 }} />
+          <Text style={[styles.emptyTitle, { color: titleColor, fontSize: 16 * fontScale }]}>
+            No events match these filters
+          </Text>
+          <Button
+            mode="contained"
+            buttonColor={isDarkMode ? '#38BDF8' : '#2374AB'}
+            textColor={isDarkMode ? '#0F172A' : '#FFFFFF'}
             style={{ marginTop: 12 }}
-            onPress={() => { setSearchQuery(''); setSelectedFilter('All'); }}
+            onPress={() => {
+              setSearchQuery('');
+              setSelectedFilter('All');
+            }}
           >
             Clear filters
           </Button>
@@ -98,28 +164,26 @@ export default function EventsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#2374AB' },
+  container: { flex: 1 },
   contentContainer: { padding: 16, paddingBottom: 30 },
-  card: { backgroundColor: '#FFFFFF', padding: 16, borderRadius: 12, marginBottom: 16 },
-  searchBar: { backgroundColor: '#F1F5F9', elevation: 0, marginBottom: 12 },
+  card: { padding: 16, borderRadius: 12, marginBottom: 16 },
+  searchBar: { elevation: 0, marginBottom: 12 },
   chipRow: { flexDirection: 'row', marginBottom: 12 },
-  chip: { backgroundColor: '#E2E8F0', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, marginRight: 8, minHeight: 36, justifyContent: 'center' },
-  activeChip: { backgroundColor: '#2374AB' },
-  chipText: { fontSize: 12, fontWeight: '600', color: '#334155' },
-  activeChipText: { color: '#FFFFFF' },
-  filterFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
-  dateText: { fontSize: 12, color: '#64748B', fontWeight: '500' },
-  clearText: { fontSize: 12, color: '#2374AB', fontWeight: 'bold' },
+  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, marginRight: 8, minHeight: 44, justifyContent: 'center' },
+  chipText: { fontWeight: '600' },
+  filterFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTopWidth: 1 },
+  dateText: { fontWeight: '500' },
+  clearText: { fontWeight: 'bold' },
   sectionHeader: { color: '#FFFFFF', fontWeight: 'bold', marginBottom: 12, marginTop: 4 },
-  eventCard: { backgroundColor: '#FFFFFF', padding: 16, borderRadius: 12, marginBottom: 12 },
+  eventCard: { padding: 16, borderRadius: 12, marginBottom: 12 },
   eventRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  eventTitle: { fontWeight: 'bold', color: '#1E293B' },
+  eventTitle: { fontWeight: 'bold' },
   timeBadge: { flexDirection: 'row', alignItems: 'center' },
-  timeText: { fontSize: 12, color: '#64748B' },
-  locationText: { color: '#64748B', marginBottom: 10 },
-  tagRow: { flexDirection: 'row' },
-  tag: { backgroundColor: '#E0F2FE', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, marginRight: 6 },
-  tagText: { fontSize: 10, color: '#0369A1', fontWeight: 'bold' },
-  emptyCard: { backgroundColor: '#FFFFFF', padding: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
-  emptyTitle: { fontWeight: 'bold', color: '#1E293B', textAlign: 'center' }
+  timeText: {},
+  locationText: { marginBottom: 10 },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  tag: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, marginRight: 6, marginBottom: 4 },
+  tagText: { fontWeight: 'bold' },
+  emptyCard: { padding: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+  emptyTitle: { fontWeight: 'bold', textAlign: 'center' },
 });
