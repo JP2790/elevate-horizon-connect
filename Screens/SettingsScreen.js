@@ -5,38 +5,39 @@ import { Ionicons } from '@expo/vector-icons';
 import { SettingsContext } from '../App';
 
 export default function SettingsScreen() {
-  const { textSize, setTextSize, isDarkMode, setIsDarkMode, soundEnabled, setSoundEnabled } = useContext(SettingsContext);
+  const { textSize, setTextSize, isDarkMode, setIsDarkMode, soundEnabled, setSoundEnabled, fontScale } = useContext(SettingsContext);
 
-  // Helper to adjust font size multipliers based on preference
-  const getFontSizeMultiplier = () => {
-    if (textSize === 'Small') return 0.85;
-    if (textSize === 'Large') return 1.25;
-    return 1.0; // Medium
-  };
-
-  const scale = getFontSizeMultiplier();
+  const scale = fontScale || 1.0;
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: isDarkMode ? '#0F172A' : '#2374AB' }]} contentContainerStyle={styles.contentContainer}>
-      
+    <ScrollView
+      style={[styles.container, { backgroundColor: isDarkMode ? '#0F172A' : '#2374AB' }]}
+      contentContainerStyle={styles.contentContainer}
+    >
       {/* Text Size Card */}
       <View style={[styles.card, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
         <View style={styles.cardHeader}>
           <Ionicons name="text-outline" size={22} color={isDarkMode ? '#38BDF8' : '#2374AB'} />
-          <Text style={[styles.cardTitle, { color: isDarkMode ? '#F8FAFC' : '#1E293B', fontSize: 16 * scale }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.cardTitle, { color: isDarkMode ? '#F8FAFC' : '#1E293B', fontSize: 16 * scale }]}
+          >
             Text Size
           </Text>
         </View>
         <Text style={[styles.cardSubtitle, { color: isDarkMode ? '#94A3B8' : '#64748B', fontSize: 13 * scale }]}>
           Adjust app-wide text scaling for readability.
         </Text>
-        
+
         <View style={styles.buttonRow}>
           {['Small', 'Medium', 'Large'].map((size) => {
             const isSelected = textSize === size;
             return (
               <TouchableOpacity
                 key={size}
+                accessibilityRole="button"
+                accessibilityLabel={`Set text size to ${size}`}
+                accessibilityState={{ selected: isSelected }}
                 style={[
                   styles.sizeButton,
                   isSelected && styles.activeSizeButton,
@@ -59,7 +60,10 @@ export default function SettingsScreen() {
           <View style={styles.settingInfo}>
             <View style={styles.cardHeader}>
               <Ionicons name="moon-outline" size={22} color={isDarkMode ? '#38BDF8' : '#2374AB'} />
-              <Text style={[styles.cardTitle, { color: isDarkMode ? '#F8FAFC' : '#1E293B', fontSize: 16 * scale, marginLeft: 8 }]}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.cardTitle, { color: isDarkMode ? '#F8FAFC' : '#1E293B', fontSize: 16 * scale, marginLeft: 8 }]}
+              >
                 Dark Mode
               </Text>
             </View>
@@ -70,6 +74,8 @@ export default function SettingsScreen() {
           <Switch
             value={isDarkMode}
             onValueChange={setIsDarkMode}
+            accessibilityLabel="Toggle Dark Mode"
+            accessibilityHint="Switches the app between light and dark color themes"
             trackColor={{ false: '#CBD5E1', true: '#38BDF8' }}
             thumbColor={isDarkMode ? '#0284C7' : '#f4f3f4'}
           />
@@ -82,7 +88,10 @@ export default function SettingsScreen() {
           <View style={styles.settingInfo}>
             <View style={styles.cardHeader}>
               <Ionicons name="volume-high-outline" size={22} color={isDarkMode ? '#38BDF8' : '#2374AB'} />
-              <Text style={[styles.cardTitle, { color: isDarkMode ? '#F8FAFC' : '#1E293B', fontSize: 16 * scale, marginLeft: 8 }]}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.cardTitle, { color: isDarkMode ? '#F8FAFC' : '#1E293B', fontSize: 16 * scale, marginLeft: 8 }]}
+              >
                 Sound Effects
               </Text>
             </View>
@@ -93,6 +102,8 @@ export default function SettingsScreen() {
           <Switch
             value={soundEnabled}
             onValueChange={setSoundEnabled}
+            accessibilityLabel="Toggle Sound Effects"
+            accessibilityHint="Enables or disables audio feedback for actions"
             trackColor={{ false: '#CBD5E1', true: '#38BDF8' }}
             thumbColor={soundEnabled ? '#0284C7' : '#f4f3f4'}
           />
@@ -102,6 +113,8 @@ export default function SettingsScreen() {
       {/* Reset Defaults Button */}
       <Button
         mode="outlined"
+        accessibilityLabel="Reset to Default Settings"
+        accessibilityHint="Restores text size to Medium, disables Dark Mode, and enables Sound Effects"
         textColor={isDarkMode ? '#38BDF8' : '#FFFFFF'}
         style={[styles.resetButton, { borderColor: isDarkMode ? '#38BDF8' : '#FFFFFF' }]}
         onPress={() => {
@@ -112,7 +125,6 @@ export default function SettingsScreen() {
       >
         Reset to Default Settings
       </Button>
-
     </ScrollView>
   );
 }
